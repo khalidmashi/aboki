@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Aboki - Innovating the Future with cutting-edge AI solutions.">
+    <meta name="keywords" content="Native AI, AI Solutions, Hausa AI, Future of AI, Lunnovate">
+    <title>Aboki AI Chatbot</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/js/loaders/GLTFLoader.js"></script>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <img src="{{ url_for('static', filename='aboki_logo.png') }}" alt="Aboki Logo" class="logo">
+            <h2>Aboki AI Chatbot</h2>
+            <div class="lang-toggle" role="group" aria-label="Conversation language">
+        <button type="button" class="lang-btn active" data-lang="ha">HA</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+    </div>
+        </div>
+        <div class="chat-box" id="chat-box"></div>
+        <div class="chat-input">
+            <input type="text" id="user-input" placeholder="Type a message..." autofocus>
+            <button id="send-btn" type="button">Send</button>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, model, mixer;
+        const clock = new THREE.Clock();
+        window.talkingAction1 = null;
+        window.talkingAction2 = null;
+
+        function normalizeString(str) {
+            return str.normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+        }
+
+        function getCanvasSize() {
+            const width = Math.min(window.innerWidth * 0.9, 350);
+            const height = window.innerWidth <= 600 ? window.innerHeight * 0.45 : 420;
+            return { width, height };
+        }
+
+        function handleResponsiveLayout() {
+            if (!renderer || !camera) return;
+            const { width, height } = getCanvasSize();
+            renderer.setSize(width, height);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+        }
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+            const { width, height } = getCanvasSize();
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(width, height);
+            container.appendChild(renderer.domElement);
+
+            const light = new THREE.AmbientLight(0xffffff, 2);
+            scene.add(light);
+
+            const loader = new THREE.GLTFLoader();
+            loader.load(
+                "{{ url_for('static', filename='models/avatar2.0.glb') }}",
+                function (gltf) {
+                    model = gltf.scene;
+                    window.model = model;
+                    scene.add(model);
+
+                    camera.position.set(0, 1.8, 1);
+                    camera.lookAt(0, 1.7, 0);
+
+                    mixer = new THREE.AnimationMixer(model);
+                    const clips = gltf.animations || [];
+
+                    const targetName1 = normalizeString("Armature|mixamo.com|Layer0");
+                    const clip1 = clips.find(c => normalizeString(c.name) === targetName1) || clips[0];
+                    if (clip1) {
+                        window.talkingAction1 = mixer.clipAction(clip1);
+                        window.talkingAction1.setLoop(THREE.LoopRepeat);
+                    }
+
+                    const targetName2 = normalizeString("Wolf3D_HeadAction");
+                    const clip2 = clips.find(c => normalizeString(c.name) === targetName2) || clips[1];
+                    if (clip2) {
+                        window.talkingAction2 = mixer.clipAction(clip2);
+                        window.talkingAction2.setLoop(THREE.LoopRepeat);
+                    }
+
+                    window.addEventListener('resize', handleResponsiveLayout);
+                    animate();
+                },
+                undefined,
+                function (error) {
+                    console.error('Error loading 3D model:', error);
+                }
+            );
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (mixer) mixer.update(clock.getDelta());
+            renderer.render(scene, camera);
+        }
+
+        init();
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
